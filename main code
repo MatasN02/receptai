@@ -1,249 +1,239 @@
-import 'react-native-gesture-handler';
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
-  StyleSheet,
   TextInput,
   Button,
-  Alert
+  Alert,
+  StyleSheet
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { NavigationContainer } from "@react-navigation/native";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+/* ================== RECEPTŲ DUOMENYS ================== */
 
 const recipesData = {
-  "Sriubos": [
+  Sriubos: [
     {
       id: "s1",
       title: "Daržovių sriuba",
-      ingredients: ["Morkos", "Bulvės", "Svogūnai", "Kopūstai", "Druska"],
-      instructions: "Supjaustykite daržoves ir virkite 30 min."
+      ingredients: ["Morkos", "Bulvės", "Svogūnai", "Kopūstas"],
+      instructions: "Virti 30 minučių ant silpnos ugnies."
     },
     {
       id: "s2",
-      title: "Pomidorų sriuba",
-      ingredients: ["Pomidorai", "Svogūnai", "Česnakai", "Druska", "Pipirai"],
-      instructions: "Sutrinkite pomidorus, pakepinkite svogūnus su česnakais, užpilkite vandeniu ir virkite 20 min."
+      title: "Moliūgų sriuba",
+      ingredients: ["Moliūgas", "Grietinėlė", "Česnakas"],
+      instructions: "Išvirti ir sutrinti blenderiu."
     }
   ],
-  "Desertai": [
+  Desertai: [
     {
       id: "d1",
-      title: "Obuolių pyragas",
-      ingredients: ["Obuoliai", "Miltai", "Kiaušiniai", "Cukrus", "Sviestas"],
-      instructions: "Sumaišykite ingredientus ir kepkite 40 min."
+      title: "Chia pudingas",
+      ingredients: ["Chia sėklos", "Pienas", "Uogos"],
+      instructions: "Palikti šaldytuve 3 valandas."
     },
     {
       id: "d2",
-      title: "Šokoladinis tortas",
-      ingredients: ["Šokoladas", "Miltai", "Kiaušiniai", "Cukrus", "Sviestas", "Kakao milteliai"],
-      instructions: "Sumaišykite ingredientus, kepkite 35 min 180°C orkaitėje."
-    },
-    {
-      id: "d3",
-      title: "Varškės sūreliai",
-      ingredients: ["Varškė", "Kiaušiniai", "Cukrus", "Vanilė", "Miltai"],
-      instructions: "Sumaišykite ingredientus, formuokite sūrelius ir kepkite 25 min."
+      title: "Obuoliai su cinamonu",
+      ingredients: ["Obuoliai", "Cinamonas", "Medus"],
+      instructions: "Kepti orkaitėje 20 min."
     }
   ],
   "Pagrindiniai patiekalai": [
     {
-      id: "p1",
-      title: "Kepta vištiena su daržovėmis",
-      ingredients: ["Vištiena", "Morkos", "Bulvės", "Česnakai", "Prieskoniai"],
-      instructions: "Vištieną apkepkite ir patiekite su daržovėmis."
+      id: "m1",
+      title: "Kepta vištiena",
+      ingredients: ["Vištiena", "Prieskoniai"],
+      instructions: "Kepti 35 min. orkaitėje."
     },
     {
-      id: "p2",
-      title: "Makaronai su pesto padažu",
-      ingredients: ["Makaronai", "Pesto padažas", "Česnakai", "Parmezano sūris", "Aliejus"],
-      instructions: "Užvirkite makaronus, sumaišykite su pesto ir pabarstykite sūriu."
+      id: "m2",
+      title: "Makaronai su daržovėmis",
+      ingredients: ["Makaronai", "Paprika", "Cukinija"],
+      instructions: "Apkepti ir sumaišyti."
+    }
+  ],
+  Pusryčiai: [
+    {
+      id: "b1",
+      title: "Avižinė košė",
+      ingredients: ["Avižos", "Vanduo", "Bananas"],
+      instructions: "Virti 5 minutes."
     },
     {
-      id: "p3",
-      title: "Kepta žuvis su citrina",
-      ingredients: ["Žuvis", "Citrina", "Druska", "Pipirai", "Aliejus"],
-      instructions: "Žuvį apibarstykite prieskoniais, kepkite orkaitėje 25 min su citrinos skiltelėmis."
+      id: "b2",
+      title: "Avokado skrebutis",
+      ingredients: ["Duona", "Avokadas"],
+      instructions: "Užtepti ant paskrudintos duonos."
+    }
+  ],
+  Užkandžiai: [
+    {
+      id: "sn1",
+      title: "Guakamolė",
+      ingredients: ["Avokadas", "Druska", "Citrina"],
+      instructions: "Sutraiškyti ir sumaišyti."
+    },
+    {
+      id: "sn2",
+      title: "Jogurtas su medumi",
+      ingredients: ["Jogurtas", "Medus"],
+      instructions: "Patiekti dubenėlyje."
     }
   ]
 };
 
-function CategoryScreen({ navigation, route }) {
-  const { category } = route.params;
-  const recipes = recipesData[category];
+/* ================== APP ================== */
 
-  return (
-    <View style={styles.container}>
-      <FlatList
-        data={recipes}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
+export default function App() {
+  const [screen, setScreen] = useState("categories");
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
+
+  /* ---------- KATEGORIJOS ---------- */
+  if (screen === "categories") {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.header}>Sveiko maisto receptai</Text>
+        {Object.keys(recipesData).map((cat) => (
           <TouchableOpacity
+            key={cat}
             style={styles.item}
-            onPress={() => navigation.navigate("RecipeDetail", { recipe: item })}
+            onPress={() => {
+              setSelectedCategory(cat);
+              setScreen("recipes");
+            }}
           >
-            <Text style={styles.title}>{item.title}</Text>
+            <Text style={styles.title}>{cat}</Text>
           </TouchableOpacity>
-        )}
+        ))}
+      </View>
+    );
+  }
+
+  /* ---------- RECEPTŲ SĄRAŠAS ---------- */
+  if (screen === "recipes") {
+    return (
+      <View style={styles.container}>
+        <Button title="⬅ Atgal" onPress={() => setScreen("categories")} />
+        <FlatList
+          data={recipesData[selectedCategory]}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.item}
+              onPress={() => {
+                setSelectedRecipe(item);
+                setScreen("recipe");
+              }}
+            >
+              <Text style={styles.title}>{item.title}</Text>
+            </TouchableOpacity>
+          )}
+        />
+      </View>
+    );
+  }
+
+  /* ---------- RECEPTO DETALĖS ---------- */
+  if (screen === "recipe") {
+    return (
+      <RecipeScreen
+        recipe={selectedRecipe}
+        goBack={() => setScreen("recipes")}
       />
-    </View>
-  );
+    );
+  }
 }
 
-function RecipeDetailScreen({ route }) {
-  const { recipe } = route.params;
+/* ================== RECEPTO EKRANAS ================== */
 
+function RecipeScreen({ recipe, goBack }) {
+  const STORAGE_KEY = `comments_${recipe.id}`;
   const [comments, setComments] = useState([]);
   const [input, setInput] = useState("");
 
-  const COMMENTS_KEY = `comments_${recipe.id}`;
-
   useEffect(() => {
-    loadComments();
-  }, []);
+    AsyncStorage.getItem(STORAGE_KEY).then((res) => {
+      if (res) setComments(JSON.parse(res));
+    });
+  }, [STORAGE_KEY]);
 
-  const loadComments = async () => {
-    try {
-      const stored = await AsyncStorage.getItem(COMMENTS_KEY);
-      if (stored) setComments(JSON.parse(stored));
-    } catch (e) {
-      console.log("Klaida kraunant komentarus", e);
-    }
-  };
-
-  const saveComments = async (newComments) => {
-    try {
-      await AsyncStorage.setItem(COMMENTS_KEY, JSON.stringify(newComments));
-      setComments(newComments);
-    } catch (e) {
-      console.log("Klaida saugant komentarus", e);
-    }
-  };
-
-  const addComment = () => {
-    if (input.trim().length === 0) return;
-
-    const newComments = [...comments, { id: Date.now().toString(), text: input.trim() }];
-    saveComments(newComments);
-    setInput("");
-  };
-
-  const deleteComment = (id) => {
-    Alert.alert("Pašalinti komentarą?", "Ar tikrai norite pašalinti šį komentarą?", [
-      { text: "Atšaukti", style: "cancel" },
-      {
-        text: "Pašalinti",
-        style: "destructive",
-        onPress: () => {
-          const filtered = comments.filter((c) => c.id !== id);
-          saveComments(filtered);
-        },
-      },
-    ]);
+  const save = (data) => {
+    setComments(data);
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{recipe.title}</Text>
+      <Button title="⬅ Atgal" onPress={goBack} />
+      <Text style={styles.header}>{recipe.title}</Text>
 
-      <Text style={styles.heading}>Ingredientai:</Text>
-      {recipe.ingredients.map((ing, idx) => (
-        <Text key={idx} style={styles.text}>
-          - { ing }
-        </Text>
+      <Text style={styles.sub}>Ingredientai:</Text>
+      {recipe.ingredients.map((i) => (
+        <Text key={i}>• {i}</Text>
       ))}
 
-      <Text style={styles.heading}>Paruošimas:</Text>
-      <Text style={styles.text}>{recipe.instructions}</Text>
+      <Text style={styles.sub}>Paruošimas:</Text>
+      <Text>{recipe.instructions}</Text>
 
-      <Text style={[styles.heading, { marginTop: 20 }]}>Komentarai:</Text>
-
-      <FlatList
-        data={comments}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.commentItem}>
-            <Text>{item.text}</Text>
-            <TouchableOpacity onPress={() => deleteComment(item.id)}>
-              <Text style={styles.deleteBtn}>Ištrinti</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-        ListEmptyComponent={<Text>Kol kas nėra komentarų.</Text>}
-      />
+      <Text style={styles.sub}>Komentarai:</Text>
+      {comments.map((c) => (
+        <View key={c.id} style={styles.comment}>
+          <Text>{c.text}</Text>
+          <TouchableOpacity
+            onPress={() =>
+              save(comments.filter((x) => x.id !== c.id))
+            }
+          >
+            <Text style={{ color: "red" }}>Ištrinti</Text>
+          </TouchableOpacity>
+        </View>
+      ))}
 
       <TextInput
         style={styles.input}
-        placeholder="Įveskite komentarą..."
+        placeholder="Komentaras..."
         value={input}
         onChangeText={setInput}
       />
-      <Button title="Pridėti komentarą" onPress={addComment} />
+      <Button
+        title="Pridėti komentarą"
+        onPress={() => {
+          if (!input.trim()) return;
+          save([...comments, { id: Date.now().toString(), text: input }]);
+          setInput("");
+        }}
+      />
     </View>
   );
 }
 
-const Tab = createBottomTabNavigator();
-const Stack = createNativeStackNavigator();
-
-function Tabs() {
-  return (
-    <Tab.Navigator>
-      {Object.keys(recipesData).map((category) => (
-        <Tab.Screen
-          key={category}
-          name={category}
-          component={CategoryScreen}
-          initialParams={{ category }}
-        />
-      ))}
-    </Tab.Navigator>
-  );
-}
-
-export default function App() {
-  return (
-    <NavigationContainer>
-      <Stack.Navigator>
-        <Stack.Screen
-          name="Categories"
-          component={Tabs}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="RecipeDetail"
-          component={RecipeDetailScreen}
-          options={{ title: "Receptas" }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
-  );
-}
+/* ================== STILIAI ================== */
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
-  item: { padding: 15, borderBottomWidth: 1, borderColor: "#ccc" },
-  title: { fontSize: 20, fontWeight: "bold" },
-  heading: { fontSize: 18, fontWeight: "bold", marginTop: 10 },
-  text: { fontSize: 16, marginVertical: 2 },
+  header: { fontSize: 22, fontWeight: "bold", marginBottom: 10 },
+  sub: { fontWeight: "bold", marginTop: 15 },
+  item: {
+    padding: 15,
+    borderWidth: 1,
+    borderRadius: 8,
+    marginBottom: 10
+  },
+  title: { fontSize: 18 },
   input: {
     borderWidth: 1,
-    borderColor: "#ccc",
     padding: 10,
     marginVertical: 10,
-    borderRadius: 5,
+    borderRadius: 6
   },
-  commentItem: {
+  comment: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingVertical: 5,
-    borderBottomWidth: 1,
-    borderColor: "#eee",
-  },
-  deleteBtn: { color: "red" },
+    marginVertical: 5
+  }
 });
